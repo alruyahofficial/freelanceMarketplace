@@ -1,0 +1,34 @@
+.order-detail-layout { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; }
+.order-main { display: flex; flex-direction: column; gap: 20px; }
+.order-sidebar { position: sticky; top: 88px; }
+
+.order-progress { padding: 20px; }
+.progress-steps { display: flex; align-items: center; gap: 0; }
+.progress-step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--color-surface-2);
+  border: 2px solid var(--color-border); display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 600; z-index: 1; transition: var(--transition);
+}
+.progress-step.done .step-dot { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.progress-step.current .step-dot { border-color: var(--color-primary); color: var(--color-primary); box-shadow: 0 0 0 4px rgba(99,102,241,0.2); }
+.step-label { font-size: 0.65rem; color: var(--color-text-muted); margin-top: 6px; text-align: center; text-transform: capitalize; }
+.step-line { position: absolute; top: 14px; left: 50%; width: 100%; height: 2px; background: var(--color-border); z-index: 0; }
+.progress-step.done .step-line { background: var(--color-primary); }
+
+.order-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.info-label { display: block; font-size: 0.75rem; color: var(--color-text-muted); margin-bottom: 2px; }
+.info-val { font-size: 0.9rem; font-weight: 500; }
+
+.order-actions { display: flex; flex-direction: column; gap: 12px; }
+.delivery-file-link { display: block; color: var(--color-primary-light); padding: 8px 0; text-decoration: underline; font-size: 0.875rem; }
+
+.timeline { display: flex; flex-direction: column; gap: 16px; }
+.timeline-event { display: flex; gap: 12px; align-items: flex-start; }
+.timeline-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); margin-top: 5px; flex-shrink: 0; }
+
+@media (max-width: 768px) {
+  .order-detail-layout { grid-template-columns: 1fr; }
+  .order-sidebar { position: static; }
+  .progress-steps { gap: 0; overflow-x: auto; }
+}

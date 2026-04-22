@@ -1,0 +1,18 @@
+.dashboard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+.dashboard-header h1 { margin-bottom: 4px; }
+
+.dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+.stat-card { display: flex; align-items: center; gap: 16px; }
+.stat-card-icon { width: 44px; height: 44px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stat-card-num { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.stat-card-label { font-size: 0.8rem; color: var(--color-text-muted); margin-top: 2px; }
+
+.orders-table { display: flex; flex-direction: column; }
+.order-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 24px; cursor: pointer; transition: var(--transition);
+  border-bottom: 1px solid var(--color-border);
+}
+.order-row:last-child { border-bottom: none; }
+.order-row:hover { background: var(--color-surface-2); }
+.order-row-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }

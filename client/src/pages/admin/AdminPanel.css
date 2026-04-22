@@ -1,0 +1,9 @@
+.admin-tabs { display: flex; gap: 4px; background: var(--color-surface); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 24px; width: fit-content; }
+.admin-tab { padding: 8px 20px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; background: none; border: none; color: var(--color-text-muted); transition: var(--transition); display: flex; align-items: center; }
+.admin-tab.active { background: var(--color-primary); color: #fff; }
+
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { padding: 14px 20px; text-align: left; Font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--color-border); }
+.admin-table td { padding: 14px 20px; border-bottom: 1px solid var(--color-border); font-size: 0.875rem; }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tr:hover td { background: var(--color-surface-2); }
