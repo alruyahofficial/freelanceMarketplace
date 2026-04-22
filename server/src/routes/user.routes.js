@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { uploadAvatar, uploadPortfolio } = require('../middleware/upload');
+const { uploadToCloudinary } = require('../utils/cloudinaryUpload');
 const User = require('../models/User');
 const Gig = require('../models/Gig');
 const Review = require('../models/Review');
@@ -29,7 +30,11 @@ router.put('/profile', protect, asyncHandler(async (req, res) => {
 // POST /api/users/avatar - Upload avatar
 router.post('/avatar', protect, uploadAvatar.single('avatar'), asyncHandler(async (req, res) => {
   if (!req.file) return error(res, 'No file uploaded.', 400);
-  const user = await User.findByIdAndUpdate(req.user._id, { avatar: req.file.path }, { new: true });
+  const result = await uploadToCloudinary(req.file.buffer, {
+    folder: 'freelance_marketplace/avatars',
+    transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }],
+  });
+  const user = await User.findByIdAndUpdate(req.user._id, { avatar: result.secure_url }, { new: true });
   return success(res, { avatar: user.avatar }, 'Avatar updated.');
 }));
 
@@ -37,7 +42,12 @@ router.post('/avatar', protect, uploadAvatar.single('avatar'), asyncHandler(asyn
 router.post('/portfolio', protect, uploadPortfolio.single('image'), asyncHandler(async (req, res) => {
   const { title, description, link } = req.body;
   const newItem = { title, description, link };
-  if (req.file) newItem.imageUrl = req.file.path;
+  if (req.file) {
+    const result = await uploadToCloudinary(req.file.buffer, {
+      folder: 'freelance_marketplace/portfolio',
+    });
+    newItem.imageUrl = result.secure_url;
+  }
   const user = await User.findByIdAndUpdate(req.user._id, { $push: { portfolio: newItem } }, { new: true });
   return success(res, user.portfolio, 'Portfolio item added.');
 }));

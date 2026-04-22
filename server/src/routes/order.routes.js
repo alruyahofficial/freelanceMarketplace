@@ -4,6 +4,7 @@ const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/rbac');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { uploadDelivery } = require('../middleware/upload');
+const { uploadManyToCloudinary } = require('../utils/cloudinaryUpload');
 const Order = require('../models/Order');
 const Gig = require('../models/Gig');
 const Conversation = require('../models/Conversation');
@@ -117,7 +118,16 @@ router.patch('/:id/deliver', protect, authorize('freelancer'), uploadDelivery.ar
   if (order.freelancerId.toString() !== req.user._id.toString()) return forbidden(res);
   if (!['active', 'revision'].includes(order.status)) return error(res, 'Order cannot be delivered in current state.', 400);
 
-  const fileUrls = req.files?.map(f => f.path) || [];
+  // Upload any attached files to Cloudinary, then store the secure_urls
+  let fileUrls = [];
+  if (req.files?.length) {
+    const results = await uploadManyToCloudinary(
+      req.files.map((f) => f.buffer),
+      { folder: 'freelance_marketplace/deliveries', resource_type: 'auto' }
+    );
+    fileUrls = results.map((r) => r.secure_url);
+  }
+
   order.deliveryFiles = fileUrls;
   order.status = 'delivered';
   order.deliveredAt = new Date();

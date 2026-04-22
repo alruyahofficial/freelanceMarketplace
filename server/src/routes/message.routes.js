@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { uploadMessage } = require('../middleware/upload');
+const { uploadToCloudinary } = require('../utils/cloudinaryUpload');
 const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const { success, created, notFound, forbidden, error } = require('../utils/apiResponse');
@@ -113,10 +114,16 @@ router.post('/:id/upload', protect, uploadMessage.single('file'), asyncHandler(a
   if (!conversation) return notFound(res);
   if (!conversation.participants.map(String).includes(req.user._id.toString())) return forbidden(res);
 
+  const result = await uploadToCloudinary(req.file.buffer, {
+    folder: 'freelance_marketplace/messages',
+    resource_type: 'auto',
+  });
+
   return success(res, {
-    fileUrl: req.file.path,
-    fileName: req.file.originalname,
-    fileSize: req.file.size,
+    fileUrl:      result.secure_url,
+    fileName:     req.file.originalname,
+    fileSize:     req.file.size,
+    resourceType: result.resource_type,
   }, 'File uploaded.');
 }));
 

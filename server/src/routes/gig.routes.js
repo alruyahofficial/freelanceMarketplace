@@ -4,6 +4,7 @@ const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/rbac');
 const { asyncHandler } = require('../middleware/errorHandler');
 const { uploadGigGallery } = require('../middleware/upload');
+const { uploadManyToCloudinary } = require('../utils/cloudinaryUpload');
 const Gig = require('../models/Gig');
 const Review = require('../models/Review');
 const { success, created, notFound, forbidden, error } = require('../utils/apiResponse');
@@ -103,7 +104,11 @@ router.post('/:id/gallery', protect, authorize('freelancer'), uploadGigGallery.a
   if (gig.freelancerId.toString() !== req.user._id.toString()) return forbidden(res, 'Unauthorized.');
   if (!req.files?.length) return error(res, 'No files uploaded.', 400);
 
-  const urls = req.files.map(f => f.path);
+  const results = await uploadManyToCloudinary(
+    req.files.map((f) => f.buffer),
+    { folder: 'freelance_marketplace/gig_gallery', resource_type: 'image' }
+  );
+  const urls = results.map((r) => r.secure_url);
   gig.gallery.push(...urls);
   await gig.save();
   return success(res, gig.gallery, 'Gallery updated.');
