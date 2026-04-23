@@ -7,7 +7,7 @@ export const authAPI = {
   me: () => api.get('/auth/me'),
   refresh: () => api.post('/auth/refresh'),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
-  resetPassword: (token, password) => api.patch('/auth/reset-password', { token, password }),
+  resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
   verifyEmail: (token) => api.post('/auth/verify-email', { token }),
 };
 
@@ -44,8 +44,9 @@ export const orderAPI = {
 
 export const messageAPI = {
   getConversations: () => api.get('/conversations'),
-  getOrCreate: (recipientId) => api.post('/conversations', { recipientId }),
+  getOrCreate: (recipientId, gigId) => api.post('/conversations', { recipientId, gigId }),
   getMessages: (convId, params) => api.get(`/conversations/${convId}/messages`, { params }),
+  sendMessage: (convId, text) => api.post(`/conversations/${convId}/messages`, { text }),
   uploadFile: (convId, formData) => api.post(`/conversations/${convId}/upload`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   sendOffer: (convId, data) => api.post(`/conversations/${convId}/offer`, data),
   respondToOffer: (convId, offerId, action) => api.patch(`/conversations/${convId}/offer/${offerId}`, { action }),

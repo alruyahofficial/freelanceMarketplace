@@ -73,7 +73,7 @@ const registerChatHandlers = (io, socket) => {
           type: 'message_received',
           title: `New message from ${socket.user.name}`,
           body: text || `Sent a ${type}`,
-          link: `/messages?conv=${conversationId}`,
+          link: `/chat/${conversationId}`,
         });
       }
     } catch (err) {

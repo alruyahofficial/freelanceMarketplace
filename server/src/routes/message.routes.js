@@ -12,6 +12,7 @@ const { success, created, notFound, forbidden, error } = require('../utils/apiRe
 router.get('/', protect, asyncHandler(async (req, res) => {
   const conversations = await Conversation.find({ participants: req.user._id })
     .populate('participants', 'name avatar lastSeen')
+    .populate('gigId', 'title')
     .populate('orderId', 'status packageName price')
     .sort({ updatedAt: -1 });
   return success(res, conversations);
@@ -19,18 +20,51 @@ router.get('/', protect, asyncHandler(async (req, res) => {
 
 // POST /api/conversations - Get or create conversation with another user
 router.post('/', protect, asyncHandler(async (req, res) => {
-  const { recipientId } = req.body;
+  const { recipientId, gigId } = req.body;
   if (!recipientId) return error(res, 'recipientId is required.', 422);
   if (recipientId === req.user._id.toString()) return error(res, 'Cannot message yourself.', 400);
 
   let conversation = await Conversation.findOne({
     participants: { $all: [req.user._id, recipientId] },
-    orderId: null,
-  }).populate('participants', 'name avatar lastSeen');
+    gigId: gigId || null,
+  }).populate('participants', 'name avatar lastSeen email').populate('gigId', 'title');
+
+  const isNew = !conversation;
 
   if (!conversation) {
-    conversation = await Conversation.create({ participants: [req.user._id, recipientId] });
-    conversation = await conversation.populate('participants', 'name avatar lastSeen');
+    conversation = await Conversation.create({ participants: [req.user._id, recipientId], gigId });
+    conversation = await conversation.populate('participants', 'name avatar lastSeen email').populate('gigId', 'title');
+  }
+
+  // If new conversation, notify freelancer
+  if (isNew && gigId) {
+    const freelancer = conversation.participants.find(p => p._id.toString() !== req.user._id.toString());
+    const client = conversation.participants.find(p => p._id.toString() === req.user._id.toString());
+
+    // In-app notification
+    const { createNotification } = require('../services/notification.service');
+    await createNotification({
+      userId: freelancer._id,
+      type: 'message',
+      title: 'New Client Interest',
+      body: `${client.name} is interested in your gig "${conversation.gigId.title}"`,
+      link: `/chat/${conversation._id}`,
+      metadata: { conversationId: conversation._id, gigId },
+    });
+
+    // Email notification
+    const { sendEmail } = require('../services/email.service');
+    await sendEmail({
+      to: freelancer.email,
+      subject: `New Client Interested in Your Gig`,
+      html: `
+        <h2>Hello ${freelancer.name},</h2>
+        <p>A client named <strong>${client.name}</strong> is interested in your gig "<strong>${conversation.gigId.title}</strong>".</p>
+        <p>They have initiated a conversation. Click below to start chatting:</p>
+        <a href="${process.env.FRONTEND_URL}/chat/${conversation._id}" style="background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Open Chat</a>
+        <p>Best regards,<br>Freelance Marketplace Team</p>
+      `,
+    });
   }
 
   return success(res, conversation);
@@ -70,8 +104,31 @@ router.get('/:id/messages', protect, asyncHandler(async (req, res) => {
   });
 }));
 
-// POST /api/conversations/:id/offer - Send custom offer
-router.post('/:id/offer', protect, asyncHandler(async (req, res) => {
+// POST /api/conversations/:id/messages - Send a message
+router.post('/:id/messages', protect, asyncHandler(async (req, res) => {
+  const { text } = req.body;
+  if (!text || !text.trim()) return error(res, 'Message text is required.', 422);
+
+  const conversation = await Conversation.findById(req.params.id);
+  if (!conversation) return notFound(res, 'Conversation not found.');
+  if (!conversation.participants.map(String).includes(req.user._id.toString())) return forbidden(res);
+
+  const message = await Message.create({
+    conversationId: req.params.id,
+    senderId: req.user._id,
+    type: 'text',
+    text: text.trim(),
+  });
+
+  conversation.lastMessage = { text: text.trim(), senderId: req.user._id, timestamp: new Date() };
+  conversation.updatedAt = new Date();
+  await conversation.save();
+
+  // Populate sender
+  await message.populate('senderId', 'name avatar');
+
+  return created(res, message, 'Message sent.');
+}));
   const { price, deliveryDays, description } = req.body;
   if (!price || !deliveryDays || !description) return error(res, 'price, deliveryDays, description required.', 422);
 
