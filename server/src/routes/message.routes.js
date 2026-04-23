@@ -129,6 +129,9 @@ router.post('/:id/messages', protect, asyncHandler(async (req, res) => {
 
   return created(res, message, 'Message sent.');
 }));
+
+// POST /api/conversations/:id/offer - Send custom offer
+router.post('/:id/offer', protect, asyncHandler(async (req, res) => {
   const { price, deliveryDays, description } = req.body;
   if (!price || !deliveryDays || !description) return error(res, 'price, deliveryDays, description required.', 422);
 
